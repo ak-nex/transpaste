@@ -1,0 +1,7 @@
+{
+  "hotkey": "ctrl+1", // any key or combination
+  "model_revision": "rnnt", // rnnt, ctc
+  "future_context_ms": 320, // 160, 320, 640
+  "device": "cpu", // cpu only, cuda not supported
+  "noise_threshold": 0.0005 // customize for the micro
+}
