@@ -17,13 +17,22 @@ try:
     with open("settings.json", "r", encoding="utf-8") as f:
         config = json5.load(f)
 except FileNotFoundError:
-    print("Файл settings.json не найден. Используются настройки по умолчанию.")
-    config = {"hotkey": "f3", "model_revision": "rnnt", "future_context_ms": 160, "device": "cuda", "noise_threshold": 0.0005}
+    print("Файл settings.json не найден!")
+    config = {}
+
+validate_config = lambda: [
+    key for key in ["hotkey", "model_revision", "future_context_ms", "device", "noise_threshold"]
+    if key not in config
+]
+
+missing = validate_config()
+if missing:
+    raise ValueError(f"В settings.json отсутствуют настройки: {', '.join(missing)}")
 
 # --- Глобальные переменные ---
 audio_queue = queue.Queue()
 is_recording = False
-stream = None
+audio_stream = None
 model = None
 keyboard_controller = Controller()
 
@@ -144,7 +153,7 @@ def paste_text(text):
 
 def toggle_recording():
     """Переключает состояние записи."""
-    global is_recording, stream
+    global is_recording, audio_stream
     
     if not is_recording:
         # Старт
@@ -156,21 +165,21 @@ def toggle_recording():
         trans_thread.start()
         
         # Запускаем аудиопоток
-        stream = sd.InputStream(
+        audio_stream = sd.InputStream(
             callback=audio_callback,
             channels=1,
             samplerate=16000,
             dtype='float32',
             blocksize=1600  # ~100 мс при 16кГц
         )
-        stream.start()
+        audio_stream.start()
     else:
         # Стоп
         is_recording = False
-        if stream:
-            stream.stop()
-            stream.close()
-            stream = None
+        if audio_stream:
+            audio_stream.stop()
+            audio_stream.close()
+            audio_stream = None
         print("\n<<< Запись остановлена. Ожидание финального текста...")
 
 def get_all(q: queue.Queue) -> list[np.ndarray]:
